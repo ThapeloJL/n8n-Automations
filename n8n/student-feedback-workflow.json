@@ -1,0 +1,363 @@
+{
+  "name": "Student Feedback Collection Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "student-feedback",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook - Receive Feedback",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "student-feedback-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body ?? $input.first().json;\n\nconst studentName = typeof body.studentName === 'string' ? body.studentName.trim() : '';\nconst email = typeof body.email === 'string' ? body.email.trim() : '';\nconst courseName = typeof body.courseName === 'string' ? body.courseName.trim() : '';\nconst rating = Number(body.rating);\nconst message = typeof body.message === 'string' ? body.message.trim() : '';\nconst submittedAt = typeof body.submittedAt === 'string' && body.submittedAt ? body.submittedAt : new Date().toISOString();\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nconst errors = [];\n\nif (studentName.length < 2) errors.push('Student name is required.');\nif (!emailRegex.test(email)) errors.push('Valid email address is required.');\nif (!courseName) errors.push('Course name is required.');\nif (!Number.isInteger(rating) || rating < 1 || rating > 5) errors.push('Rating must be an integer between 1 and 5.');\nif (message.length < 10) errors.push('Feedback message must be at least 10 characters.');\n\nreturn [{\n  json: {\n    isValid: errors.length === 0,\n    validationError: errors.join(' '),\n    studentName,\n    email,\n    courseName,\n    rating,\n    message,\n    submittedAt\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Validate Feedback Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-valid",
+              "leftValue": "={{ $json.isValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Is Data Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, message: $json.validationError || 'Invalid or missing required feedback fields.' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Respond 400 - Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-low-rating",
+              "leftValue": "={{ $json.rating }}",
+              "rightValue": 2,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Evaluate Rating (<= 2)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-status-low",
+              "name": "status",
+              "value": "🚨 Needs Immediate Attention",
+              "type": "string"
+            },
+            {
+              "id": "assign-priority-low",
+              "name": "priority",
+              "value": "High",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Mark Needs Follow-Up",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-status-high",
+              "name": "status",
+              "value": "✅ Positive Feedback",
+              "type": "string"
+            },
+            {
+              "id": "assign-priority-high",
+              "name": "priority",
+              "value": "Normal",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Mark Positive Feedback",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $json.submittedAt }}",
+            "Student Name": "={{ $json.studentName }}",
+            "Email": "={{ $json.email }}",
+            "Course Name": "={{ $json.courseName }}",
+            "Rating": "={{ $json.rating }}",
+            "Feedback Message": "={{ $json.message }}",
+            "Status": "={{ $json.status }}",
+            "Priority": "={{ $json.priority }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Google Sheets - Store Feedback",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1420,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "feedback@yourtrainingcompany.com",
+        "toEmail": "={{ $('Validate Feedback Data').item.json.email }}",
+        "subject": "={{ 'Thank you for your feedback on ' + $('Validate Feedback Data').item.json.courseName }}",
+        "emailFormat": "text",
+        "text": "={{ 'Hi ' + $('Validate Feedback Data').item.json.studentName + ',\\n\\nThank you for your feedback! Your response has been received successfully.\\n\\nSummary:\\n- Course: ' + $('Validate Feedback Data').item.json.courseName + '\\n- Rating: ' + $('Validate Feedback Data').item.json.rating + '/5\\n\\nWe appreciate you taking the time to help us improve.\\n\\nBest regards,\\nTraining Team' }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "Send Thank-You Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1660,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, message: 'Thank you for your feedback! Your response has been received successfully.' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a1b2c3d4-0010-4000-8000-000000000010",
+      "name": "Respond 200 - Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1900,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook - Receive Feedback": {
+      "main": [
+        [
+          {
+            "node": "Validate Feedback Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Feedback Data": {
+      "main": [
+        [
+          {
+            "node": "Is Data Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Data Valid?": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Rating (<= 2)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 - Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Rating (<= 2)": {
+      "main": [
+        [
+          {
+            "node": "Mark Needs Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Positive Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Needs Follow-Up": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Store Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Positive Feedback": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Store Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Store Feedback": {
+      "main": [
+        [
+          {
+            "node": "Send Thank-You Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Thank-You Email": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 - Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": []
+}
