@@ -76,29 +76,7 @@ student-feedback-system/
 2. Add your SMTP or Gmail credential (or swap this node for the **Gmail** node if using Google OAuth).
 3. Update `fromEmail` to your sender email address.
 
-### 4. Activate & Test
-1. Copy the **Webhook URL** from the **Webhook - Receive Feedback** node into `frontend/.env`.
-2. Click **Test workflow** in n8n (or toggle **Active** ON for production URL).
-3. Submit the React form and verify:
-   - Invalid requests return HTTP `400` with an error message.
-   - Ratings `<= 2` are marked `🚨 Needs Immediate Attention` (`High` priority).
-   - Ratings `> 2` are marked `✅ Positive Feedback` (`Normal` priority).
-   - The row appears in Google Sheets and the student receives the thank-you email.
 
----
 
-## Node-by-Node Overview (For Loom Video)
-
-1. **Webhook - Receive Feedback**: Listens for `POST` JSON submissions from the React app with CORS enabled (`Access-Control-Allow-Origin: *`) and waits for a `Respond to Webhook` node.
-2. **Validate Feedback Data (Code)**: Checks that `studentName`, `email`, `courseName`, `rating` (1–5), and `message` are present and valid.
-3. **Is Data Valid? (If)**: Branches invalid requests to **Respond 400 - Validation Error** and valid requests to rating evaluation.
-4. **Evaluate Rating (<= 2) (If)**: Checks if `rating <= 2`:
-   - **True** → **Mark Needs Follow-Up** (`🚨 Needs Immediate Attention`, `High` priority)
-   - **False** → **Mark Positive Feedback** (`✅ Positive Feedback`, `Normal` priority)
-5. **Google Sheets - Store Feedback**: Appends the submission and status to `Sheet1`.
-6. **Send Thank-You Email**: Emails the student confirming their feedback was received.
-7. **Respond 200 - Success**: Returns a JSON success confirmation back to the React app.
-
----
 
 
