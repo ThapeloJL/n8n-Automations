@@ -87,18 +87,5 @@ student-feedback-system/
 
 ---
 
-## Node-by-Node Overview (For Loom Video)
-
-1. **Webhook - Receive Feedback**: Listens for `POST` JSON submissions from the React app with CORS enabled (`Access-Control-Allow-Origin: *`) and waits for a `Respond to Webhook` node.
-2. **Validate Feedback Data (Code)**: Checks that `studentName`, `email`, `courseName`, `rating` (1–5), and `message` are present and valid.
-3. **Is Data Valid? (If)**: Branches invalid requests to **Respond 400 - Validation Error** and valid requests to rating evaluation.
-4. **Evaluate Rating (<= 2) (If)**: Checks if `rating <= 2`:
-   - **True** → **Mark Needs Follow-Up** (`🚨 Needs Immediate Attention`, `High` priority)
-   - **False** → **Mark Positive Feedback** (`✅ Positive Feedback`, `Normal` priority)
-5. **Google Sheets - Store Feedback**: Appends the submission and status to `Sheet1`.
-6. **Send Thank-You Email**: Emails the student confirming their feedback was received.
-7. **Respond 200 - Success**: Returns a JSON success confirmation back to the React app.
-
----
 
 
