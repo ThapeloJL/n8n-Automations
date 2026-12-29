@@ -76,16 +76,7 @@ student-feedback-system/
 2. Add your SMTP or Gmail credential (or swap this node for the **Gmail** node if using Google OAuth).
 3. Update `fromEmail` to your sender email address.
 
-### 4. Activate & Test
-1. Copy the **Webhook URL** from the **Webhook - Receive Feedback** node into `frontend/.env`.
-2. Click **Test workflow** in n8n (or toggle **Active** ON for production URL).
-3. Submit the React form and verify:
-   - Invalid requests return HTTP `400` with an error message.
-   - Ratings `<= 2` are marked `🚨 Needs Immediate Attention` (`High` priority).
-   - Ratings `> 2` are marked `✅ Positive Feedback` (`Normal` priority).
-   - The row appears in Google Sheets and the student receives the thank-you email.
 
----
 
 
 
