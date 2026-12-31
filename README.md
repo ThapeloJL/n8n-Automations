@@ -26,55 +26,8 @@ student-feedback-system/
 
 ---
 
-## Part 1: Front-End Setup (React)
-
-1. Navigate to the frontend directory:
-   ```bash
-   cd student-feedback-system/frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Create a `.env` file from `.env.example` and set your n8n Webhook URL:
-   ```bash
-   cp .env.example .env
-   ```
-   Edit `.env`:
-   ```env
-   VITE_N8N_WEBHOOK_URL=http://localhost:5678/webhook-test/student-feedback
-   ```
-   > Use `/webhook-test/...` while testing in the n8n editor, and switch to `/webhook/...` once the workflow is **Active**.
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
-
-### Front-End Features Implemented
-- **Required Fields**: Student Name, Email Address, Course Name (dropdown + custom "Other" input), Rating (1–5), Feedback Message, Submit Button.
-- **Client-Side Validation**: Inline field errors for empty/short names, invalid email format, missing course, unselected rating, and short/over-limit messages.
-- **Fetch API Integration**: Sends a `POST` JSON payload and displays clear success or error banners based on the n8n response.
-- **Responsive Design**: Mobile-first layout built with Tailwind CSS.
-
----
-
-## Part 2: n8n Workflow Setup
-
-### 1. Import the Workflow
-1. Open your n8n dashboard (n8n Cloud or local `npx n8n`).
-2. Click **Add workflow** → **⋮ (Menu)** → **Import from File...**
-3. Select `student-feedback-system/n8n/student-feedback-workflow.json`.
-
-### 2. Configure Google Sheets
-1. Create a new Google Sheet with the following header row in `Sheet1` (`A1:H1`):
-   `Timestamp` | `Student Name` | `Email` | `Course Name` | `Rating` | `Feedback Message` | `Status` | `Priority`
-2. Open the **Google Sheets - Store Feedback** node in n8n.
-3. Connect your Google Sheets OAuth2 credential and replace `YOUR_GOOGLE_SHEET_ID` with your sheet's ID (from the Google Sheet URL).
-
-### 3. Configure Email Notification
-1. Open the **Send Thank-You Email** node in n8n.
-2. Add your SMTP or Gmail credential (or swap this node for the **Gmail** node if using Google OAuth).
-3. Update `fromEmail` to your sender email address.
+### Author
+- Thapelo Legote , Full-Stack AI Engineer Student at Zaio
 
 
 
